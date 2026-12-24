@@ -1,0 +1,24 @@
+name: COSI 486 native regression
+on:
+  push:
+    branches: [ci/cosi-486]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Test the reviewed commit with native Unix sockets
+        env:
+          GOTOOLCHAIN: go1.27.5
+          GOFLAGS: -mod=vendor -buildvcs=false
+        run: |
+          set -eu
+          git init -q
+          git fetch --depth=1 https://github.com/manpreet712/container-object-storage-interface.git a9ff62c1ebe30e29765e7bd82f3ae9a34018d291
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = a9ff62c1ebe30e29765e7bd82f3ae9a34018d291
+          go version
+          go test -count=1 ./controller/... ./sidecar/...
+          go vet ./controller/pkg/reconciler ./sidecar/pkg/reconciler
